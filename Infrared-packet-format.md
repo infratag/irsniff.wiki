@@ -29,7 +29,7 @@ When a gun ([Spitfire](https://www.amazon.com/Recoil-Laser-Combat-Spitfire-Blast
 - ```EFGHIJ```: Constant value of 001000
 - ```K```: Odd parity bit for ```LMNOPQ``` (ensures number of "1" bits in ```KLMNOPQ``` is odd)
 - ```LMNOPQ```: Gray code shooter ID.  Gray code table may be found below.
-- ```RSTU```: Some kind of redundancy check(?), but algorithm is unknown.  These 4 bits must always have even parity.
+- ```RSTU```: Redundancy check; see below.  These 4 bits will always have even parity for gun shots.
 
 ### Total unique messages
 
@@ -46,7 +46,7 @@ Grenades are modules with many IR emitters facing in different directions.  When
   - Explosion: 1100
 - ```EFGHI```: Grenade ID
 - ```JKLMNOPQ```: Constant value of 00101111
-- ```RSTU```: Some kind of redundancy check(?), but algorithm is unknown.  These 4 bits must always have odd parity.
+- ```RSTU```: Redundancy check; see below.  These 4 bits will always have odd parity for grenade packets.
 
 When an "explosion" packet is sent, the grenade ID field is equal to the grenade ID in a "disarm" or "end assignment" packet, except that bit ```E``` is inverted.  The grenade ID field always has even parity in "disarm" and "end assignment" messages, and always odd parity in "explosion" messages.  This results in the combined "action code" + "grenade ID" parity being odd in all cases ("begin assignment" messages always use the same even-parity grenade ID).
 
@@ -78,6 +78,23 @@ Following an assignment attempt, the grenade sometimes emits a "disarm" message 
 - There are 15 "end assignment" messages because the grenade ID corresponding to an unassigned grenade is never returned.
 
 Total unique grenade messages: 48
+
+## Redundancy check
+The ```RSTU``` bits are determined by the rest of the message.  Each bit forces odd parity with the bitwise-AND operation of a constant and ```ABCDEFGHIJKLMNOPQ```.  The constants for each bit are:
+
+- ```R```: ```10111110000001010```
+- ```S```: ```11100000001000011```
+- ```T```: ```10001110100101101```
+- ```U```: ```00101111001100100```
+
+### Example
+So, for instance, if the 17-bit payload is ```00010010000000001```, then we can compute bit ```R``` with:
+
+- ```00010010000000001``` 17 bit payload
+- ```10111110000001010``` "R" constant
+- ```00010010000000000``` payload AND constant
+
+Because there are two "1" bits in (payload AND constant), ```R``` must be "1" to force odd parity.
 
 ## Shooter ID Gray code table
 
